@@ -1,0 +1,9 @@
+package m080
+
+import org.scalatest.funsuite.AnyFunSuite
+
+class ScalaTestSuite extends AnyFunSuite {
+  test("m080 scalatest") {
+    assert(1 + 1 == 2)
+  }
+}

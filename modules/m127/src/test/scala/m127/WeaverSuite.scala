@@ -1,0 +1,10 @@
+package m127
+
+import cats.effect.IO
+import weaver.SimpleIOSuite
+
+object WeaverSuite extends SimpleIOSuite {
+  test("m127 weaver") {
+    IO(expect(1 + 1 == 2))
+  }
+}
