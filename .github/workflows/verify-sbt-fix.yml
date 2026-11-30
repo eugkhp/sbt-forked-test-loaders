@@ -1,0 +1,74 @@
+name: verify-sbt-fix
+
+on:
+  push:
+    branches: [verify-sbt-fix]
+  workflow_dispatch:
+
+env:
+  FIX_REF: fix/forked-test-framework-loader
+
+jobs:
+  scripted:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sbt: [develop, fix]
+    name: scripted fork-shared-framework-loader on ${{ matrix.sbt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: eugkhp/sbt
+          ref: ${{ env.FIX_REF }}
+          path: fix
+      - uses: actions/checkout@v4
+        with:
+          repository: sbt/sbt
+          ref: develop
+          path: develop
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: sbt/setup-sbt@v1
+      - uses: coursier/cache-action@v6
+      - name: copy the new test into the develop checkout
+        if: matrix.sbt == 'develop'
+        run: cp -r fix/sbt-app/src/sbt-test/tests/fork-shared-framework-loader develop/sbt-app/src/sbt-test/tests/
+      - name: scripted
+        working-directory: ${{ matrix.sbt }}
+        run: sbt -v "scripted tests/fork-shared-framework-loader"
+
+  repro:
+    runs-on: ubuntu-latest
+    name: 150-project repro on the fix
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repro
+      - uses: actions/checkout@v4
+        with:
+          repository: eugkhp/sbt
+          ref: ${{ env.FIX_REF }}
+          path: fix
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: sbt/setup-sbt@v1
+      - uses: coursier/cache-action@v6
+      - name: publishLocalBin
+        working-directory: fix
+        run: sbt -v publishLocalBin
+      - name: run the repro on the snapshot
+        working-directory: repro
+        run: |
+          echo "sbt.version=2.1.0-SNAPSHOT" > project/build.properties
+          python3 gen.py 150
+          sbt --batch "Test/compile; sampleStart; test; sampleStop" 2>&1 | tee sbt.log
+          grep -E "sbt.version|version 2" sbt.log | head -3 || true
+          echo "weaver suites passed: $(grep -c 'Tests: succeeded 1' sbt.log)"
+          echo "munit/scalatest runs: $(grep -c 'Total number of tests run: 1' sbt.log)"
+          cat target/loader-sample.txt
+          { echo '```'; cat target/loader-sample.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
