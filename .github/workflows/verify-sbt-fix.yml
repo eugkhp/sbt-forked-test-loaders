@@ -66,7 +66,7 @@ jobs:
         run: |
           echo "sbt.version=2.1.0-SNAPSHOT" > project/build.properties
           python3 gen.py 150
-          sbt --batch "Test/compile; sampleStart; test; sampleStop" 2>&1 | tee sbt.log
+          sbt --batch "Test/compile; sampleStart; testFull; sampleStop" 2>&1 | tee sbt.log
           grep -E "sbt.version|version 2" sbt.log | head -3 || true
           echo "weaver suites passed: $(grep -c 'Tests: succeeded 1' sbt.log)"
           echo "munit/scalatest runs: $(grep -c 'Total number of tests run: 1' sbt.log)"
